@@ -57,6 +57,7 @@ aside{width:270px;flex:none}aside h3{font-size:12px;letter-spacing:3px;color:#99
 .einfo{position:absolute;left:40px;bottom:36px;z-index:1}.einfo h2{font-size:34px;font-style:italic;text-transform:uppercase}.einfo p{color:#c4c6cb;letter-spacing:3px;font-size:12px;text-transform:uppercase}
 .er{position:absolute;right:40px;bottom:32px;z-index:1;width:74px;height:74px;border-radius:16px;background:#ffd000;color:#171200;font:900 52px "Segoe UI",sans-serif;display:grid;place-items:center;animation:glow 1.2s ease-in-out infinite}
 @keyframes glow{0%,100%{opacity:.45;box-shadow:0 0 0 #ffd000}50%{opacity:1;box-shadow:0 0 38px 8px #ffd000aa}}
+#game{position:fixed;inset:0;z-index:3;display:none;background:#000}#game.on{display:block}#world{display:block}.hud{position:fixed;left:16px;bottom:14px;background:#000a;border-radius:8px;padding:8px 14px;font-size:13px}#exit{position:fixed;right:16px;top:14px;padding:9px 22px;background:#000a;color:#fff}
 </style></head><body>
 <section id="setup"><div class="logo">РОЛЕПЛЕЙ</div><div class="sub">Установка игры</div><div class="box">
 <p id="msg">Добро пожаловать! Установщик добавит игру на компьютер и создаст ярлык на рабочем столе.</p>
@@ -75,6 +76,7 @@ aside{width:270px;flex:none}aside h3{font-size:12px;letter-spacing:3px;color:#99
 <main id="shop" class="tab page"><h2>Магазин</h2><p>Магазин скоро откроется.</p><div class="shop"><div class="item"><i>🚗</i><b>Машины</b><small>Скоро</small></div><div class="item"><i>🏠</i><b>Дома</b><small>Скоро</small></div><div class="item"><i>👕</i><b>Одежда</b><small>Скоро</small></div><div class="item"><i>💰</i><b>Валюта</b><small>Скоро</small></div><div class="item"><i>👑</i><b>VIP-статус</b><small>Скоро</small></div><div class="item"><i>🎁</i><b>Наборы</b><small>Скоро</small></div></div></main>
 </section>
 <div id="enter"><div id="ebg"></div><div class="einfo"><h2 id="ename"></h2><p>Загрузка сервера...</p></div><div class="er">R</div></div>
+<div id="game"><canvas id="world"></canvas><div class="hud">W S — идти · A D — поворот · Shift — бег · Esc — выход</div><button id="exit">Выйти</button></div>
 <div id="upd"><div class="box"><h2>Обновите игру</h2><p id="umsg">Вышла новая версия.</p><div class="bar" id="ubar" hidden><i></i></div><button id="ubtn">Обновить</button></div></div>
 <div id="toast"></div>
 <script>
@@ -99,9 +101,38 @@ function pick(i){cur=servers[i];$("art").innerHTML=cur[2];$("hname").textContent
 servers.forEach(([name],i)=>{const c=document.createElement("div");c.className="srv";c.innerHTML=`<b>${name}</b><small>● Скоро открытие</small>`;c.onclick=()=>pick(i);$("list").append(c)});
 pick(0);
 $("playbtn").onclick=()=>{const soon=`Сервер «${cur[0]}» — скоро!`;if(cur!==servers[0])return toast(soon);
-$("ebg").innerHTML=cur[2];$("ename").textContent=cur[0];$("enter").classList.add("on");setTimeout(()=>{$("enter").classList.remove("on");toast(soon)},8000)};
+$("ebg").innerHTML=cur[2];$("ename").textContent=cur[0];$("enter").classList.add("on");setTimeout(()=>{$("enter").classList.remove("on");W.start()},8000)};
 document.querySelectorAll("nav a").forEach(a=>a.onclick=()=>{document.querySelectorAll("nav a").forEach(x=>x.classList.toggle("on",x===a));document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("on",t.id===a.dataset.t))});
 $("anim").onchange=e=>document.body.classList.toggle("noanim",!e.target.checked);
+const W=(()=>{const cv=$("world"),g=cv.getContext("2d"),keys={};let on=false,x=0,z=0,yaw=0,walk=0,last=0;
+function cam(p){const a=p[0]-x,c=p[2]-z,s=Math.sin(yaw),k=Math.cos(yaw);return[a*k-c*s,p[1]-3.2,a*s+c*k+6]}
+function clip(v){const o=[];v.forEach((a,i)=>{const b=v[(i+1)%v.length];if(a[2]>.3)o.push(a);if((a[2]>.3)!==(b[2]>.3)){const t=(.3-a[2])/(b[2]-a[2]);o.push(a.map((q,j)=>q+(b[j]-q)*t))}});return o}
+function poly(v,col){v=clip(v);if(v.length<3)return;const f=cv.height*.9;g.beginPath();v.forEach(([a,b,c])=>g.lineTo(cv.width/2+a/c*f,cv.height*.4-b/c*f));g.closePath();g.fillStyle=g.strokeStyle=col;g.fill();g.stroke()}
+function flat(x0,z0,x1,z1,col){poly([[x0,0,z0],[x1,0,z0],[x1,0,z1],[x0,0,z1]].map(cam),col)}
+// части тела: смещение, размер, цвет, качание при ходьбе
+const skin=[224,172,135],shirt=[235,235,235],short=[55,62,80],shoe=[30,30,32];
+const body=[];for(const s of[-1,1])body.push([s*.18,.06,.05,.26,.12,.4,shoe,s],[s*.18,.42,0,.22,.6,.24,skin,s],[s*.18,.92,0,.27,.42,.3,short,s*.5],[s*.49,1.62,0,.2,.34,.24,shirt,-s*.5],[s*.49,1.14,0,.17,.64,.2,skin,-s]);
+body.push([0,1.47,0,.74,.74,.36,shirt,0],[0,1.91,0,.18,.16,.18,skin,0],[0,2.18,0,.42,.42,.42,skin,0],[0,2.42,0,.46,.12,.46,[60,40,25],0]);
+function player(){const faces=[],s=Math.sin(yaw),k=Math.cos(yaw);
+for(const[ox,oy,oz,w,h,d,c,sw]of body){const dz=oz+Math.sin(walk)*sw*.22;
+const v=[...Array(8)].map((_,i)=>{const a=ox+(i&1?w:-w)/2,b=oy+(i&2?h:-h)/2,e=dz+(i&4?d:-d)/2;return cam([x+a*k+e*s,b,z-a*s+e*k])});
+[[0,1,3,2,.95],[4,6,7,5,.7],[0,2,6,4,.75],[1,5,7,3,.85],[2,3,7,6,1.08],[0,4,5,1,.5]].forEach(([a,b,cc,dd,l])=>{const q=[v[a],v[b],v[cc],v[dd]];faces.push([q.reduce((n,p)=>n+Math.hypot(...p),0),q,`rgb(${c.map(n=>Math.min(255,n*l)|0)})`])})}
+faces.sort((a,b)=>b[0]-a[0]).forEach(f=>poly(f[1],f[2]))}
+function frame(t){if(!on)return;const dt=Math.min(.05,(t-last)/1000||0);last=t;
+if(keys.KeyA||keys.ArrowLeft)yaw-=2.2*dt;if(keys.KeyD||keys.ArrowRight)yaw+=2.2*dt;
+const m=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),v=m*(keys.ShiftLeft?9:4.5)*dt;
+x=Math.max(-58,Math.min(58,x+Math.sin(yaw)*v));z=Math.max(-58,Math.min(58,z+Math.cos(yaw)*v));walk=m?walk+dt*(keys.ShiftLeft?14:9):0;
+if(cv.width!==innerWidth||cv.height!==innerHeight){cv.width=innerWidth;cv.height=innerHeight}
+g.fillStyle="#9ec3e6";g.fillRect(0,0,cv.width,cv.height);
+flat(-60,-60,60,60,"#6f8f5a");
+for(const r of[-30,0,30]){flat(r-4,-60,r+4,60,"#2b2c2f");flat(-60,r-4,60,r+4,"#2b2c2f")}
+for(const r of[-30,0,30])for(let d=-58;d<60;d+=6)if([-30,0,30].every(q=>Math.abs(d+1-q)>5)){flat(r-.12,d,r+.12,d+2.5,"#ddd");flat(d,r-.12,d+2.5,r+.12,"#ddd")}
+player();requestAnimationFrame(frame)}
+addEventListener("keydown",e=>{keys[e.code]=true;if(e.code==="Escape"&&on)stop()});
+addEventListener("keyup",e=>keys[e.code]=false);addEventListener("blur",()=>{for(const k in keys)keys[k]=false});
+function stop(){on=false;$("game").classList.remove("on")}
+$("exit").onclick=stop;
+return{start(){x=z=yaw=walk=last=0;on=true;$("game").classList.add("on");$("exit").blur();requestAnimationFrame(frame)}}})();
 location.hash==="#run"?loading():show("setup");
 if(location.hash==="#run"&&location.protocol.startsWith("http"))fetch("check").then(r=>r.text()).then(t=>{if(t==="1")$("upd").classList.add("on")});
 $("ubtn").onclick=async()=>{$("ubtn").hidden=true;$("ubar").hidden=false;$("umsg").textContent="Обновление...";
