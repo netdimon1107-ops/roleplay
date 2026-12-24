@@ -51,6 +51,12 @@ aside{width:270px;flex:none}aside h3{font-size:12px;letter-spacing:3px;color:#99
 #art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 55%}
 .heroText{padding-top:30px;background:linear-gradient(transparent,#000a 70%)}.heroText em,.heroText p{display:none}.heroText h1{font-size:28px;margin:0 0 8px;text-shadow:0 2px 8px #000}#playbtn{padding:11px 48px}
 #upd{position:fixed;inset:0;z-index:5;display:none;align-items:center;justify-content:center;background:#000c}#upd.on{display:flex}#ubtn{background:#fff;color:#111}
+#enter{position:fixed;inset:0;z-index:4;display:none;background:#000;overflow:hidden}#enter.on{display:block;animation:in .6s}
+#ebg,#ebg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#ebg img{animation:drift 8s linear both}@keyframes drift{from{transform:scale(1)}to{transform:scale(1.18)}}
+#enter:after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 50%,#000e)}
+.einfo{position:absolute;left:40px;bottom:36px;z-index:1}.einfo h2{font-size:34px;font-style:italic;text-transform:uppercase}.einfo p{color:#c4c6cb;letter-spacing:3px;font-size:12px;text-transform:uppercase}
+.er{position:absolute;right:40px;bottom:32px;z-index:1;width:74px;height:74px;border-radius:16px;background:#ffd000;color:#171200;font:900 52px "Segoe UI",sans-serif;display:grid;place-items:center;animation:glow 1.2s ease-in-out infinite}
+@keyframes glow{0%,100%{opacity:.45;box-shadow:0 0 0 #ffd000}50%{opacity:1;box-shadow:0 0 38px 8px #ffd000aa}}
 </style></head><body>
 <section id="setup"><div class="logo">РОЛЕПЛЕЙ</div><div class="sub">Установка игры</div><div class="box">
 <p id="msg">Добро пожаловать! Установщик добавит игру на компьютер и создаст ярлык на рабочем столе.</p>
@@ -68,6 +74,7 @@ aside{width:270px;flex:none}aside h3{font-size:12px;letter-spacing:3px;color:#99
 <main id="opts" class="tab page"><h2>Настройки</h2><label><input type="checkbox" id="anim" checked> Анимации интерфейса</label><p>Папка установки: %LOCALAPPDATA%\RoleplayLauncher</p></main>
 <main id="shop" class="tab page"><h2>Магазин</h2><p>Магазин скоро откроется.</p><div class="shop"><div class="item"><i>🚗</i><b>Машины</b><small>Скоро</small></div><div class="item"><i>🏠</i><b>Дома</b><small>Скоро</small></div><div class="item"><i>👕</i><b>Одежда</b><small>Скоро</small></div><div class="item"><i>💰</i><b>Валюта</b><small>Скоро</small></div><div class="item"><i>👑</i><b>VIP-статус</b><small>Скоро</small></div><div class="item"><i>🎁</i><b>Наборы</b><small>Скоро</small></div></div></main>
 </section>
+<div id="enter"><div id="ebg"></div><div class="einfo"><h2 id="ename"></h2><p>Загрузка сервера...</p></div><div class="er">R</div></div>
 <div id="upd"><div class="box"><h2>Обновите игру</h2><p id="umsg">Вышла новая версия.</p><div class="bar" id="ubar" hidden><i></i></div><button id="ubtn">Обновить</button></div></div>
 <div id="toast"></div>
 <script>
@@ -91,7 +98,8 @@ function toast(t){$("toast").textContent=t;$("toast").classList.add("on");clearT
 function pick(i){cur=servers[i];$("art").innerHTML=cur[2];$("hname").textContent=cur[0];$("hdesc").textContent=cur[1];[...$("list").children].forEach((c,n)=>c.classList.toggle("on",n===i))}
 servers.forEach(([name],i)=>{const c=document.createElement("div");c.className="srv";c.innerHTML=`<b>${name}</b><small>● Скоро открытие</small>`;c.onclick=()=>pick(i);$("list").append(c)});
 pick(0);
-$("playbtn").onclick=()=>toast(`Сервер «${cur[0]}» — скоро!`);
+$("playbtn").onclick=()=>{const soon=`Сервер «${cur[0]}» — скоро!`;if(cur!==servers[0])return toast(soon);
+$("ebg").innerHTML=cur[2];$("ename").textContent=cur[0];$("enter").classList.add("on");setTimeout(()=>{$("enter").classList.remove("on");toast(soon)},8000)};
 document.querySelectorAll("nav a").forEach(a=>a.onclick=()=>{document.querySelectorAll("nav a").forEach(x=>x.classList.toggle("on",x===a));document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("on",t.id===a.dataset.t))});
 $("anim").onchange=e=>document.body.classList.toggle("noanim",!e.target.checked);
 location.hash==="#run"?loading():show("setup");
