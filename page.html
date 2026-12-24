@@ -57,7 +57,14 @@ aside{width:270px;flex:none}aside h3{font-size:12px;letter-spacing:3px;color:#99
 .einfo{position:absolute;left:40px;bottom:36px;z-index:1}.einfo h2{font-size:34px;font-style:italic;text-transform:uppercase}.einfo p{color:#c4c6cb;letter-spacing:3px;font-size:12px;text-transform:uppercase}
 .er{position:absolute;right:40px;bottom:32px;z-index:1;width:74px;height:74px;border-radius:16px;background:#ffd000;color:#171200;font:900 52px "Segoe UI",sans-serif;display:grid;place-items:center;animation:glow 1.2s ease-in-out infinite}
 @keyframes glow{0%,100%{opacity:.45;box-shadow:0 0 0 #ffd000}50%{opacity:1;box-shadow:0 0 38px 8px #ffd000aa}}
-#game{position:fixed;inset:0;z-index:3;display:none;background:#000}#game.on{display:block}#world{display:block;cursor:none}.hud{position:fixed;left:16px;bottom:14px;background:#000a;border-radius:8px;padding:8px 14px;font-size:13px}#exit{position:fixed;right:16px;top:14px;padding:9px 22px;background:#000a;color:#fff}
+#game{position:fixed;inset:0;z-index:3;display:none;background:#000}#game.on{display:block}#world{display:block;cursor:none}.hud{position:fixed;left:16px;bottom:14px;background:#000a;border-radius:8px;padding:8px 14px;font-size:13px}#pause{display:none}#pause.on{display:block}
+.side{position:fixed;left:0;top:0;bottom:0;width:260px;background:#101113ee;border-right:1px solid #ffffff22;padding:26px 18px;display:flex;flex-direction:column;gap:10px;overflow:auto}
+.who{display:flex;align-items:center;gap:12px;margin-bottom:18px;font-style:italic;font-size:19px}
+.ava{width:46px;height:46px;flex:none;border-radius:11px;background:#ffd000;color:#171200;font:900 32px "Segoe UI",sans-serif;display:grid;place-items:center}
+.side button{color:#fff;background:#ffffff12;text-align:left;padding:13px 18px}.side button:hover,.side button.on{background:#fff;color:#111;box-shadow:none;transform:none}
+#panel{position:fixed;left:280px;top:26px;width:min(560px,calc(100vw - 300px));max-height:calc(100vh - 52px);overflow:auto;display:none;background:#101113ee;border-radius:14px;padding:22px}#panel.on{display:block}#panel h2,#panel p{margin-bottom:14px}
+#ask{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#000a}#ask.on{display:flex}#ask .box{background:#17181b;width:380px}#no{background:#ffffff22;color:#fff}
+#bye{position:fixed;inset:0;z-index:4;display:none;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:#0b0b0d;letter-spacing:3px;text-transform:uppercase;font-size:13px}#bye.on{display:flex}#bye .ava{width:90px;height:90px;border-radius:20px;font-size:62px;animation:glow 1.2s ease-in-out infinite}
 </style></head><body>
 <section id="setup"><div class="logo">РОЛЕПЛЕЙ</div><div class="sub">Установка игры</div><div class="box">
 <p id="msg">Добро пожаловать! Установщик добавит игру на компьютер и создаст ярлык на рабочем столе.</p>
@@ -76,7 +83,11 @@ aside{width:270px;flex:none}aside h3{font-size:12px;letter-spacing:3px;color:#99
 <main id="shop" class="tab page"><h2>Магазин</h2><p>Магазин скоро откроется.</p><div class="shop"><div class="item"><i>🚗</i><b>Машины</b><small>Скоро</small></div><div class="item"><i>🏠</i><b>Дома</b><small>Скоро</small></div><div class="item"><i>👕</i><b>Одежда</b><small>Скоро</small></div><div class="item"><i>💰</i><b>Валюта</b><small>Скоро</small></div><div class="item"><i>👑</i><b>VIP-статус</b><small>Скоро</small></div><div class="item"><i>🎁</i><b>Наборы</b><small>Скоро</small></div></div></main>
 </section>
 <div id="enter"><div id="ebg"></div><div class="einfo"><h2 id="ename"></h2><p>Загрузка сервера...</p></div><div class="er">R</div></div>
-<div id="game"><canvas id="world"></canvas><div class="hud">Мышь — камера · W A S D — идти · Shift — бег · Esc — вернуть курсор</div><button id="exit">Выйти</button></div>
+<div id="game"><canvas id="world"></canvas><div id="pause"><div class="side"><div class="who"><i class="ava">R</i><b>РОЛЕПЛЕЙ</b></div>
+<button data-p="go">Продолжить</button><button data-p="ev">События</button><button data-p="sh">Магазин</button><button data-p="cs">Кейсы</button><button data-p="ex">Выход</button></div>
+<div id="panel"></div>
+<div id="ask"><div class="box"><i class="ava">R</i><h2>Выход в лаунчер</h2><p>Вернуться в главное меню?</p><button id="yes">Выйти в меню</button><button id="no">Остаться</button></div></div></div></div>
+<div id="bye"><i class="ava">R</i><p>Выход в меню...</p></div>
 <div id="upd"><div class="box"><h2>Обновите игру</h2><p id="umsg">Вышла новая версия.</p><div class="bar" id="ubar" hidden><i></i></div><button id="ubtn">Обновить</button></div></div>
 <div id="toast"></div>
 <script>
@@ -119,23 +130,34 @@ for(const[ox,oy,oz,w,h,d,c,sw]of body){const dz=oz+Math.sin(walk)*sw*.22;
 const v=[...Array(8)].map((_,i)=>{const a=ox+(i&1?w:-w)/2,b=oy+(i&2?h:-h)/2,e=dz+(i&4?d:-d)/2;return cam([x+a*k+e*s,b,z-a*s+e*k])});
 [[0,1,3,2,.95],[4,6,7,5,.7],[0,2,6,4,.75],[1,5,7,3,.85],[2,3,7,6,1.08],[0,4,5,1,.5]].forEach(([a,b,cc,dd,l])=>{const q=[v[a],v[b],v[cc],v[dd]];faces.push([q.reduce((n,p)=>n+Math.hypot(...p),0),q,`rgb(${c.map(n=>Math.min(255,n*l)|0)})`])})}
 faces.sort((a,b)=>b[0]-a[0]).forEach(f=>poly(f[1],f[2]))}
+function open_(v){$("pause").classList.toggle("on",v);$("panel").classList.remove("on");$("ask").classList.remove("on");document.querySelectorAll(".side button").forEach(b=>b.classList.remove("on"));for(const k in keys)keys[k]=false;
+if(v){if(document.pointerLockElement)document.exitPointerLock()}else lock()}
+const paused=()=>$("pause").classList.contains("on");
 function frame(t){if(!on)return;const dt=Math.min(.05,(t-last)/1000||0);last=t;
 const fw=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),side=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),m=fw||side;
-if(m){face=yaw+Math.atan2(side,fw);const v=(keys.ShiftLeft?9:4.5)*dt;
-x=Math.max(-58,Math.min(58,x+Math.sin(face)*v));z=Math.max(-58,Math.min(58,z+Math.cos(face)*v))}walk=m?walk+dt*(keys.ShiftLeft?14:9):0;
+if(m&&!paused()){face=yaw+Math.atan2(side,fw);const v=(keys.ShiftLeft?9:4.5)*dt;
+x=Math.max(-58,Math.min(58,x+Math.sin(face)*v));z=Math.max(-58,Math.min(58,z+Math.cos(face)*v))}walk=m&&!paused()?walk+dt*(keys.ShiftLeft?14:9):0;
 if(cv.width!==innerWidth||cv.height!==innerHeight){cv.width=innerWidth;cv.height=innerHeight}
 g.fillStyle="#9ec3e6";g.fillRect(0,0,cv.width,cv.height);
 flat(-60,-60,60,60,"#6f8f5a");
 for(const r of[-30,0,30]){flat(r-4,-60,r+4,60,"#2b2c2f");flat(-60,r-4,60,r+4,"#2b2c2f")}
 for(const r of[-30,0,30])for(let d=-58;d<60;d+=6)if([-30,0,30].every(q=>Math.abs(d+1-q)>5)){flat(r-.12,d,r+.12,d+2.5,"#ddd");flat(d,r-.12,d+2.5,r+.12,"#ddd")}
 player();requestAnimationFrame(frame)}
-addEventListener("keydown",e=>{keys[e.code]=true;if(e.code==="Escape"&&on)stop()});
+addEventListener("keydown",e=>{keys[e.code]=true;if(e.code==="Escape"&&on&&!e.repeat)open_(!paused())});
 addEventListener("keyup",e=>keys[e.code]=false);addEventListener("blur",()=>{for(const k in keys)keys[k]=false});
 addEventListener("mousemove",e=>{if(!on||!document.pointerLockElement)return;yaw+=e.movementX*.003;pitch=Math.max(.05,Math.min(1.2,pitch+e.movementY*.003))});
-cv.onclick=lock;
-function stop(){if(document.pointerLockElement)document.exitPointerLock();on=false;$("game").classList.remove("on")}
-$("exit").onclick=stop;
-return{lock,start(){x=z=yaw=face=walk=last=0;pitch=.25;on=true;$("game").classList.add("on");$("exit").blur();requestAnimationFrame(frame)}}})();
+cv.onclick=()=>{paused()?open_(false):lock()};
+// пока курсор захвачен, браузер забирает Esc себе, поэтому меню открываем по потере захвата
+document.addEventListener("pointerlockchange",()=>{if(on&&!document.pointerLockElement&&!paused())open_(true)});
+const items=list=>`<div class="shop">${list.map(([i,n])=>`<div class="item"><i>${i}</i><b>${n}</b><small>Скоро</small></div>`).join("")}</div>`;
+const pages={ev:"<h2>События</h2><p>Сейчас активных событий нет.</p>",
+sh:"<h2>Магазин</h2>"+items([["🚗","Машины"],["🏠","Дома"],["👕","Одежда"]]),
+cs:"<h2>Кейсы</h2><p>Кейсы скоро появятся.</p>"+items([["📦","Обычный"],["🎁","Редкий"],["👑","Элитный"]])};
+document.querySelectorAll(".side button").forEach(b=>b.onclick=()=>{const p=b.dataset.p;if(p==="go")return open_(false);
+document.querySelectorAll(".side button").forEach(x=>x.classList.toggle("on",x===b));$("ask").classList.toggle("on",p==="ex");$("panel").classList.toggle("on",!!pages[p]);$("panel").innerHTML=pages[p]||""});
+$("no").onclick=()=>open_(false);
+$("yes").onclick=()=>{on=false;$("pause").classList.remove("on");$("game").classList.remove("on");$("bye").classList.add("on");setTimeout(()=>$("bye").classList.remove("on"),3000)};
+return{lock,start(){x=z=yaw=face=walk=last=0;pitch=.25;on=true;$("game").classList.add("on");$("pause").classList.remove("on");document.activeElement.blur();requestAnimationFrame(frame)}}})();
 location.hash==="#run"?loading():show("setup");
 if(location.hash==="#run"&&location.protocol.startsWith("http"))fetch("check").then(r=>r.text()).then(t=>{if(t==="1")$("upd").classList.add("on")});
 $("ubtn").onclick=async()=>{$("ubtn").hidden=true;$("ubar").hidden=false;$("umsg").textContent="Обновление...";
